@@ -17,8 +17,22 @@
   radio("[data-feed]","feed",v=>{st.feed=v;applyHave()});
   radio("[data-mode]","mode",v=>setMode(v));
   document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{st.view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
-  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{st.tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+  document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>{if(b.disabled)return;st.tool=b.dataset.tool;document.querySelectorAll("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
   ["len","maxLen","color","mount","spacing"].forEach(id=>$(id).addEventListener("input",render));
+  $("sys").addEventListener("input",()=>{applySys();render()});
+  // Schienenart: Einbauschiene nur weiß/schwarz, 2 und 3 m, ohne Flex-Verbinder, Abhängung mit Federclips
+  const spacingText=[...$("spacing").options].map(o=>o.textContent);
+  function applySys(){
+    const e=$("sys").value==="e";
+    const opt=(sel,v)=>[...$(sel).options].find(o=>o.value===v);
+    opt("color","silber").disabled=e;if(e&&$("color").value==="silber")$("color").value="weiss";
+    opt("maxLen","4").disabled=e;if(e&&$("maxLen").value==="4")$("maxLen").value="3";
+    [...$("spacing").options].forEach((o,i)=>o.textContent=e?(o.value==="500"?"höchstens 0,5 m":"höchstens 1 m"):spacingText[i]);
+    $("spacing").previousElementSibling.textContent=e?"Abstand der Abhängepunkte (Federclips)":"Abstand der Abhängepunkte";
+    document.querySelectorAll('[data-tool="diag"],[data-tool="flex"]').forEach(b=>{b.disabled=e;b.title=e?"Für die Einbauschiene gibt es keinen Flex-Verbinder.":""});
+    if(e&&(st.tool==="diag"||st.tool==="flex")){st.tool="draw";document.querySelectorAll("[data-tool]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.tool==="draw"))}
+    $("sysHint").textContent=e?"Sitzt bündig in einer abgehängten Decke (Gipskarton). Eigene Einspeiser, Verbinder und Endwinkel; Schienen 2 und 3 m, weiß oder schwarz (bei SLV nur weiß), keine schrägen Schienen.":"Wird an die Decke geschraubt oder abgehängt.";
+  }
   ["areaW","areaH"].forEach(id=>$(id).addEventListener("change",render));
   $("gridStep").addEventListener("change",()=>{const old=st.step||500,nw=+$("gridStep").value;rescale(old,nw);render()});
   $("flip").onclick=()=>{st.side=st.side==="N"?"S":"N";$("haveFeed").value="";render()};
@@ -181,15 +195,17 @@
     document.querySelectorAll(".straightonly").forEach(el=>el.hidden=st.shape!=="straight");
     document.querySelectorAll(".shapeonly").forEach(el=>el.hidden=!simple);
     document.querySelectorAll(".drawonly").forEach(el=>el.hidden=st.shape!=="draw");
-    $("spacingRow").hidden=!/^(rod|rope)/.test($("mount").value);
+    const einbau=$("sys").value==="e";
+    $("mountRow").hidden=einbau;
+    $("spacingRow").hidden=!einbau&&!/^(rod|rope)/.test($("mount").value);
     $("haveFeedRow").hidden=$("sideRow").hidden=st.feed==="mid";
     const err=$("errors");err.innerHTML="";
-    const opts={color:$("color").value,maxM:+$("maxLen").value,mount:$("mount").value,spacing:+$("spacing").value};
+    const opts={sys:einbau?"e":"a",color:$("color").value,maxM:+$("maxLen").value,mount:$("mount").value,spacing:+$("spacing").value};
     let layout,solved;
     if(!draw){
       const len=Math.round((num($("len").value)||0)*1000);
       if(len<300){err.innerHTML=`<p class="err">Bitte eine Schienenlänge ab 0,30 m eingeben.</p>`;clearOut();return}
-      layout=E.straight(len,st.feed);solved=E.solve(layout,{firstSide:st.side});
+      layout=E.straight(len,st.feed);solved=E.solve(layout,{firstSide:st.side,sys:opts.sys});
       if(!solved.ok){err.innerHTML=solved.errors.map(e=>`<p class="err">${esc(e)}</p>`).join("");clearOut();return}
       outputs(layout,solved,opts);drawStraight(solved,len);
     }else{
@@ -205,7 +221,7 @@
       layout=layoutNow(st.step);
       if(layout.crossings.length){drawGrid(layout,null);clearOut();err.innerHTML=`<p class="err">Eine schräge Schiene kreuzt eine andere Schiene ohne Verbinder (rot markiert). Schienen dürfen sich nur an Verbindern treffen; schräg geht das nur an freien Enden über Flex-Verbinder.</p>`;return}
       const short=layout.edges.filter(e=>e.len<100);
-      solved=E.solve(JSON.parse(JSON.stringify(layout)));
+      solved=E.solve(JSON.parse(JSON.stringify(layout)),{sys:opts.sys});
       if(!solved.ok){drawGrid(layout,solved);clearOut();err.innerHTML=solved.errors.map(e=>`<p class="err">${esc(e)}</p>`).join("");return}
       solved.edges.forEach((e,i)=>{e.axis=layout.edges[i].axis;e.units=layout.edges[i].units});
       solved.hasFlex=solved.nodes.some(n=>n.type==="flex");
@@ -225,6 +241,7 @@
     const miss=b.items.filter(it=>!st.have[it.key]);
     $("missing").innerHTML=Object.keys(st.have).some(k=>st.have[k])?(miss.length?`<b>Es fehlen noch:</b> ${miss.map(it=>`${it.qty}× ${esc(it.name)}`).join(", ")}`:`<b>Vollständig.</b> Du hast alle Teile beisammen.`):"";
     const ded=st.shape!=="straight"?[`Zuschnitt: Gezeichnet wird die Achse. Die Schienenlänge ergibt sich abzüglich Platzbedarf der Verbinder laut Katalog (L, T, X je 6 cm ab Mitte, Einspeiser 7,2 cm, Endkappe 0,65 cm).`]:[];
+    if(opts.sys==="e"&&ded.length)ded.push("Einbauschiene: Der Zuschnitt ist mit dem Platzbedarf der Aufbau-Verbinder gerechnet. Einspeiser und Verbinder der Einbauschiene haben eine Deckenauflage und sind etwas größer (Einspeiser 12,2 cm lang) – Schienen vor dem Sägen am Bau nachmessen.");
     if(solved.hasFlex)ded.push("Flex-Verbinder: Baulänge laut Katalog 80 bis 120 mm je nach Winkel; gerechnet ist mit 6 cm je Seite. Bei spitzen Winkeln wird er kürzer – schräge Schienen vor dem Zuschnitt am Bau nachmessen.");
     $("notes").innerHTML=[...ded,...b.notes,"Anschluss: 3 Stromkreise, je Stromkreis bis 3.600 W; am Drehstromnetz Einzelabsicherung 3 × 16 A, Zuleitung 5 × 1,5 mm² bis 5 × 2,5 mm². Anschluss nur durch eine Elektrofachkraft."].map(n=>`<li>${esc(n)}</li>`).join("");
   }
@@ -313,7 +330,7 @@
     $("edgeList").innerHTML=`<details><summary>Schienen und Verbinder im Einzelnen (${solved.edges.length} Schienen)</summary><ul>${solved.edges.map(e=>{
       const a=solved.nodes.find(n=>n.id===e.a),b=solved.nodes.find(n=>n.id===e.b);
       return `<li><b>${e.a} → ${e.b}</b>: Achse ${fmtM(e.axis)}, Schiene ${fmtM(e.len)}${e.pieces.length>1?` (aus ${e.pieces.map(p=>p/1000+" m").join(" + ")})`:e.cutTo?` (aus ${e.pieces[0]/1000} m)`:""}, Schutzleiter ${e.diag?`${e.side} in Richtung ${e.a} → ${e.b}`:({N:"oben",S:"unten",E:"rechts",W:"links"})[e.side]+" im Grundriss"}</li>`}).join("")}</ul>
-      <ul>${solved.nodes.filter(n=>n.part).map(n=>`<li><b>${n.id}</b>: ${esc(E.PARTS[n.part].name)}</li>`).join("")}</ul></details>`;
+      <ul>${solved.nodes.filter(n=>n.part).map(n=>`<li><b>${n.id}</b>: ${esc(E.partsFor($("sys").value)[n.part].name)}</li>`).join("")}</ul></details>`;
   }
 
   // ---------- Zeiger: Zeichnen, Einspeisen, Löschen ----------
@@ -383,7 +400,7 @@
   const setStatus=(t,cls="")=>{const el=$("saveStatus");el.textContent=t;el.className="fine"+(cls?" "+cls:"")};
   const where=()=>db&&db.mode==="shared"?"in der gemeinsamen Liste":"in der Merkliste dieses Browsers";
   function toPlan(){
-    const o={maxLen:$("maxLen").value,color:$("color").value,mount:$("mount").value,spacing:$("spacing").value};
+    const o={sys:$("sys").value,maxLen:$("maxLen").value,color:$("color").value,mount:$("mount").value,spacing:$("spacing").value};
     const hv=Object.keys(st.have).filter(k=>st.have[k]);
     if(st.shape==="straight")return {m:"s",len:Math.round((num($("len").value)||0)*1000),feed:st.feed,side:st.side,o,hv};
     if(st.shape==="simple"){buildSimple();return {m:"d",st:st.step,l:E.segsToLines(st.segs,st.diags),fx:[],fd:[...st.feeds].map(p=>p.split(",").map(Number)),md:[...st.mids],a:st.sArea,simple:st.simple,o,hv}}
@@ -393,7 +410,7 @@
   const keyNow=()=>JSON.stringify([toPlan(),$("planName").value.trim(),$("planRoom").value]);
   function applyPlan(p){
     applying=true;
-    const o=p.o||{};["maxLen","color","mount","spacing"].forEach(k=>{if(o[k]!=null)$(k).value=String(o[k])});
+    const o=p.o||{};$("sys").value=o.sys==="e"?"e":"a";applySys();["maxLen","color","mount","spacing"].forEach(k=>{if(o[k]!=null)$(k).value=String(o[k])});applySys();
     st.have={};(p.hv||[]).forEach(k=>st.have[k]=true);
     st.mode=p.m==="s"||p.simple?"simple":"draw";st.drawStash=null;
     if(p.m==="s")st.sshape="gerade";
@@ -509,7 +526,7 @@
   }
   function layoutNow(step){return E.fromSegments(st.segs,st.feeds,st.mids,step,{diags:st.diags,flex:st.flex})}
   let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(st.shape!=="straight")render()},150)});
-  renderShapeCards();renderDimFields();
+  renderShapeCards();renderDimFields();applySys();
   render();
   openStore();
   ["tourBtn","tourLink"].forEach(id=>{const el=$(id);if(el)el.onclick=()=>window.Tour&&window.Tour.start()});

@@ -22,7 +22,7 @@
       {sel:"#tourBtn",title:"Fertig!",text:"Über „? Tour“ startest du diese Einführung jederzeit erneut. Kennst du dich aus, blendest du unten in der Fußzeile die Hilfetexte aus. Weiter geht es im Reiter „Schienen“."}
     ],
     schienen:[
-      {title:"Schienen planen",text:"Hier planst du die EUTRAC‑3‑Phasen‑Aufbauschiene und bekommst die Stückliste mit den richtigen Varianten für den Schutzleiter. Die Tour dauert etwa eine Minute."},
+      {title:"Schienen planen",text:"Hier planst du die EUTRAC‑3‑Phasen‑Schiene – als Aufbau‑ oder Einbauschiene – und bekommst die Stückliste mit den richtigen Varianten für den Schutzleiter. Die Tour dauert etwa eine Minute."},
       {sel:".apptabs",title:"Bereiche umschalten",text:"Über die Reiter wechselst du zurück zu den Leuchten oder weiter zur Belegung."},
       {sel:"#shareBar",title:"Teilen",text:"Über „Teilen …“ machst du den ganzen Lichtplan zur gemeinsamen Liste. Der Link führt direkt auf diese Seite."},
       {sel:".modebar",title:"Einfach oder frei zeichnen",text:"„Einfach“ reicht für die meisten Räume: Form wählen, Maße eintragen, fertig. „Frei zeichnen“ ist für besondere Formen, auch schräg oder mit mehreren Anschlüssen."},
