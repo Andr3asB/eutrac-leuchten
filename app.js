@@ -3,7 +3,7 @@
 // Leuchtendaten kommen aus leuchten.json, die Merkliste aus einem Sitzungs-Cookie (merkliste-store.js).
 (async()=>{
 let rows;
-try{ rows=await (await fetch("leuchten.json?v=20261102f",{cache:"no-cache"})).json() }
+try{ rows=await (await fetch("leuchten.json?v=20261208a",{cache:"no-cache"})).json() }
 catch(e){ document.getElementById("count").textContent="Leuchtendaten (leuchten.json) konnten nicht geladen werden."; return }
 // Links aus den Daten nur mit https:// zulassen (Schutz vor javascript:-Links in Daten-Beiträgen)
 const safeUrl=u=>typeof u==="string"&&/^https:\/\/[^\s"'<>]+$/i.test(u)?u:null;
@@ -344,8 +344,8 @@ function buildPrint(){
   if(rplans.length){
     const sum=new Map();rplans.filter(p=>p.ev.ok).forEach(p=>p.ev.bill.items.forEach(i=>{const e=sum.get(i.eutrac)||{...i,qty:0};e.qty+=i.qty;sum.set(i.eutrac,e)}));
     const tbl=its=>`<table><thead><tr><th class="n">Stück</th><th>Teil</th><th>EUTRAC</th><th>SLV</th></tr></thead><tbody>${its.map(i=>`<tr><td class="n"><b>${i.qty}</b></td><td>${esc(i.name)}</td><td>${esc(i.eutrac)}</td><td>${esc(i.slv||"–")}</td></tr>`).join("")}</tbody></table>`;
-    h+=`<h2>Schienen (EUTRAC 3~ Aufbauschiene)</h2>${sum.size?tbl([...sum.values()]):""}`;
-    rplans.forEach(p=>{h+=`<section class="proom"><h3>${esc(roomById(p.raum).name)}: ${esc(p.name||"Schiene")}</h3>${p.ev.ok?`<p>Schiene gesamt ${railLen(p.ev.totalLen)}</p>${tbl(p.ev.bill.items)}`:`<p>Plan unvollständig: ${esc((p.ev.errors||[]).join(" "))}</p>`}</section>`});
+    h+=`<h2>Schienen (EUTRAC 3~)</h2>${sum.size?tbl([...sum.values()]):""}`;
+    rplans.forEach(p=>{h+=`<section class="proom"><h3>${esc(roomById(p.raum).name)}: ${esc(p.name||"Schiene")}</h3>${p.ev.ok?`<p>${p.ev.sys==="e"?"Einbauschiene":"Aufbauschiene"}, gesamt ${railLen(p.ev.totalLen)}</p>${tbl(p.ev.bill.items)}`:`<p>Plan unvollständig: ${esc((p.ev.errors||[]).join(" "))}</p>`}</section>`});
   }
   h+=`<p class="pnote">„ab“-Preise aus Onlineshops, nicht tagesaktuell. Dimmung laut Datenblatt; vor dem Kauf eine Leuchte am eigenen Dimmer bzw. KNX-Aktor testen. Erstellt mit ${esc(location.origin+location.pathname)}</p>`;
   el.innerHTML=h;
@@ -383,7 +383,7 @@ const railLen=mm=>(mm/1000).toLocaleString("de-DE",{minimumFractionDigits:2,maxi
 const shareHash=()=>db&&db.mode==="shared"?location.hash:"";
 function railsHtml(roomId){
   const rs=rails.filter(p=>p.raum===roomId);
-  return `<div class="group rails"><h4><span>Schienen</span></h4>${rs.map(p=>{const ev=railEval(p),n=ev.ok?ev.bill.items.filter(i=>!/^(stoss|pendelclip|rod|rope|deckenclip)/.test(i.key)).reduce((s,i)=>s+i.qty,0):0;
+  return `<div class="group rails"><h4><span>Schienen</span></h4>${rs.map(p=>{const ev=railEval(p),n=ev.ok?ev.bill.items.filter(i=>!/^(stoss|pendelclip|rod|rope|deckenclip|federclip)/.test(i.key)).reduce((s,i)=>s+i.qty,0):0;
     return `<div class="railitem"><a href="schiene.html?plan=${encodeURIComponent(p.id)}${shareHash()}">${esc(p.name||"Schiene")}</a><span class="p">${ev.ok?`${railLen(ev.totalLen)} · ${n} Teile`:"unvollständig"}</span></div>`}).join("")}
     <a class="btn link addrail" href="schiene.html?raum=${encodeURIComponent(roomId)}${shareHash()}">+ Schiene planen</a></div>`;
 }

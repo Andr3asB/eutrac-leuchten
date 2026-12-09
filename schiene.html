@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self' https://yvpnuitixodicbgfteei.supabase.co wss://yvpnuitixodicbgfteei.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests">
-<script src="frame-guard.js?v=20261102f"></script>
+<script src="frame-guard.js?v=20261208a"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Schienen – Lichtplaner für EUTRAC</title>
-<meta name="description" content="Stückliste für die EUTRAC 3-Phasen-Aufbauschiene: Schienen, Einspeiser, Verbinder, Endkappen und Befestigung – mit richtiger Lage des Schutzleiters.">
+<meta name="description" content="Stückliste für die EUTRAC 3-Phasen-Schiene, als Aufbau- oder Einbauschiene: Schienen, Einspeiser, Verbinder, Endkappen und Befestigung – mit richtiger Lage des Schutzleiters.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#262E3C">
-<link rel="stylesheet" href="fonts.css?v=20261102f">
-<link rel="stylesheet" href="style.css?v=20261102f">
+<link rel="stylesheet" href="fonts.css?v=20261208a">
+<link rel="stylesheet" href="style.css?v=20261208a">
 </head>
 <body class="planner" data-tour="schienen">
 <a class="skiplink" href="#planOut">Zur Stückliste springen</a>
@@ -84,9 +84,12 @@
 
     <fieldset>
       <legend><span class="stepno simpleonly">3</span>Ausführung</legend>
+      <div class="f"><label for="sys">Schienenart</label>
+        <select id="sys" aria-describedby="sysHint"><option value="a">Aufbauschiene (auf der Decke)</option><option value="e">Einbauschiene (in der Decke)</option></select>
+        <span class="fine help" id="sysHint"></span></div>
       <div class="f"><label for="color">Farbe</label>
         <select id="color"><option value="weiss">weiß</option><option value="schwarz">schwarz</option><option value="silber">silbergrau</option></select></div>
-      <div class="f"><label for="mount">Befestigung</label>
+      <div class="f" id="mountRow"><label for="mount">Befestigung</label>
         <select id="mount">
           <option value="direct">direkt an die Decke geschraubt</option>
           <option value="clip">mit Deckenclips (unebene Decke)</option>
@@ -165,9 +168,10 @@
         <li><b>T‑Verbinder:</b> „innen“ heißt, der Schutzleiter der durchgehenden Schiene liegt auf der Seite des Abzweigs; „rechts/links“ beschreibt den Abzweig vom Knoten aus gesehen.</li>
         <li><b>Gedreht einbauen:</b> L‑, T‑ und X‑Verbinder brauchen nur rechte Winkel zwischen ihren Armen. Sie dürfen in jedem Winkel zum Raum liegen, z. B. um 45° gedreht; die Regeln für den Schutzleiter gelten dann relativ zu den Armen.</li>
         <li><b>Flex‑Verbinder</b> (555 1 1211, 30° bis 330°): gibt es nur in einer Ausführung. Er hat ein Gelenk in der Deckenebene, deshalb bleibt der Schutzleiter in Laufrichtung auf derselben Seite. Er ist der einzige Weg, schräge Schienen anzuschließen, und kann auch einen L‑Verbinder ersetzen.</li>
+        <li><b>Einbauschiene:</b> Für sie gibt es eigene Einspeiser, L‑, T‑ und X‑Verbinder, Längsverbinder und Endwinkel mit Deckenauflage (EUTRAC 555 x 32xx). Die Regeln für den Schutzleiter sind dieselben. Es gibt sie in Weiß und Schwarz, als Schiene in 2 und 3 m, aber ohne Flex‑Verbinder – schräge Schienen gehen nur mit der Aufbauschiene. Die Leuchten‑Adapter passen in beide Schienen.</li>
         <li><b>X‑Verbinder:</b> gibt es nur einmal. Eine gerade durch das X laufende Schiene wechselt dabei die Seite – bei Rahmen und H‑Formen mit X ist das der Knackpunkt.</li>
       </ul>
-      <p class="fine">Steht man im Raum und schaut an die Decke, ist alles gespiegelt. Die Ansicht „von unten“ zeigt die Schiene so, wie du sie montiert siehst. Die Teilenamen bleiben dabei die des Katalogs. Quellen: EUTRAC Katalog 06/2022, S. 61–65, 88, 91, 92; SLV‑Zuordnung zu EUTRAC‑Artikeln. Angaben ohne Gewähr – Montage und Anschluss durch eine Elektrofachkraft.</p>
+      <p class="fine">Steht man im Raum und schaut an die Decke, ist alles gespiegelt. Die Ansicht „von unten“ zeigt die Schiene so, wie du sie montiert siehst. Die Teilenamen bleiben dabei die des Katalogs. Quellen: EUTRAC Katalog 06/2022, S. 61–65, 88, 91, 92; SLV‑Zuordnung zu EUTRAC‑Artikeln; SLV‑Datenblätter der Einbauschiene; Zubehörliste der EUTRAC‑Einbau‑Stromschiene (Produktdatenblatt ELUX). Angaben ohne Gewähr – Montage und Anschluss durch eine Elektrofachkraft.</p>
     </details>
   </main>
 </div>
@@ -184,13 +188,13 @@
   </form>
 </dialog>
 
-<script src="config.js?v=20261102f"></script>
-<script src="vendor/supabase-2.117.3.js?v=20261102f"></script>
-<script src="share-ui.js?v=20261102f"></script>
-<script src="merkliste-store.js?v=20261102f"></script>
-<script src="guide.js?v=20261102f"></script>
-<script src="tour.js?v=20261102f"></script>
-<script src="schiene-engine.js?v=20261102f"></script>
-<script src="schiene.js?v=20261102f"></script>
+<script src="config.js?v=20261208a"></script>
+<script src="vendor/supabase-2.117.3.js?v=20261208a"></script>
+<script src="share-ui.js?v=20261208a"></script>
+<script src="merkliste-store.js?v=20261208a"></script>
+<script src="guide.js?v=20261208a"></script>
+<script src="tour.js?v=20261208a"></script>
+<script src="schiene-engine.js?v=20261208a"></script>
+<script src="schiene.js?v=20261208a"></script>
 </body>
 </html>

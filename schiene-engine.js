@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Andreas Bosch – Lichtplaner für EUTRAC, siehe LICENSE und NOTICE
 // Schienenplaner: Teiledaten und Rechenkern für die EUTRAC 3~ Aufbauschiene (5-Leiter, Typ 25-…)
+// und die EUTRAC 3~ Einbauschiene (Typ 26-…, eigene Einspeiser, Verbinder und Endwinkel der Serie 555 x 32xx).
 //
 // Quellen: EUTRAC Katalog 06/2022 (S. 61–65 Systemkomponenten, S. 88 Planungshinweise Schutzleiter,
 // S. 91 mechanische Belastbarkeit, S. 92 Anschlussdaten) und SLV-Konformitätserklärung mit der
 // Zuordnung SLV-Artikel ↔ EUTRAC-Artikel (product-assets.slv.com/slv_145100_ce_eutrac.pdf).
+// Einbauschiene: dieselbe SLV-Zuordnungsliste (Einbau: 1001531–1001539, 145211/145311, 145551), SLV-Datenblätter
+// (product-assets.slv.com/SLV_<Nr>_datasheet_de_DE.pdf) und die Zubehörliste der EUTRAC 3-Phasen-Einbau-Stromschiene
+// im Produktdatenblatt des Händlers ELUX (26-20x/26-30x, 1 3201 bis 1 3216, 1 5203, 0 3217, 0 5321-0).
+// Die Einbauschiene gibt es in Weiß und Schwarz, in 2 und 3 m, ohne Flex-Verbinder; bei SLV nur in Weiß.
 //
 // Regeln für den Schutzleiter (SL), Grundriss von oben, Öffnung der Schiene nach unten:
 //  • Der SL liegt innen auf einer Seite des Profils und muss durchgängig geführt werden.
@@ -20,37 +25,64 @@
 (function(){
   // Farben: EUTRAC-Endziffer und SLV-Artikel je Teil
   const COLORS={weiss:{label:"weiß (RAL 9016)",e:"6"},schwarz:{label:"schwarz",e:"2"},silber:{label:"silbergrau",e:"3"}};
-  // slv: {weiss, schwarz, silber} – nur wo die SLV-Zuordnung dieselbe EUTRAC-Farbe hat
+  // slv: {weiss, schwarz, silber} – nur wo die SLV-Zuordnung dieselbe EUTRAC-Farbe hat.
+  // Weiß = RAL 9016 (EUTRAC-Endziffer 6, SLV 1001xxx). Die alten SLV-Nummern 1451x1 usw. sind EUTRAC-Endziffer 1
+  // (Weiß RAL 9010, seit 04/2018 ersetzt). Für die 4-m-Schiene führt SLV kein RAL 9016.
   const PARTS={
-    rail1:{name:"Aufbauschiene 1 m",e:"25-10",fmt:"rail",slv:{weiss:"145101",schwarz:"145100",silber:"145102"}},
-    rail2:{name:"Aufbauschiene 2 m",e:"25-20",fmt:"rail",slv:{weiss:"145201",schwarz:"145200",silber:"145202"}},
-    rail3:{name:"Aufbauschiene 3 m",e:"25-30",fmt:"rail",slv:{weiss:"145301",schwarz:"145300",silber:"145302"}},
-    rail4:{name:"Aufbauschiene 4 m",e:"25-40",fmt:"rail",slv:{weiss:"145401",schwarz:"145400",silber:"145402"}},
-    feedR:{name:"Einspeiser, Schutzleiter rechts",e:"555 1 1201",slv:{weiss:"145521",schwarz:"145520",silber:"145524"}},
-    feedL:{name:"Einspeiser, Schutzleiter links",e:"555 1 1202",slv:{weiss:"145511",schwarz:"145510",silber:"145514"}},
-    feedMid:{name:"Mitteneinspeiser (an beliebiger Stelle, ohne Teilung der Schiene)",e:"555 1 5203",slv:{weiss:"145531",schwarz:"145530",silber:"145534"}},
-    joint:{name:"Elektrischer Längsverbinder (innenliegend)",e:"555 1 1206",slv:{weiss:"145561",schwarz:"145560"}},
-    jointFeed:{name:"I-Verbinder mit Einspeisemöglichkeit",e:"555 1 1208",slv:{weiss:"145661",schwarz:"145660",silber:"145664"}},
-    endcap:{name:"Endkappe",e:"555 0 1217",slv:{weiss:"145591",schwarz:"145590",silber:"145594"}},
-    Lout:{name:"L-Verbinder, Schutzleiter außen",e:"555 1 1209",slv:{weiss:"145671",schwarz:"145670",silber:"145674"}},
-    Lin:{name:"L-Verbinder, Schutzleiter innen",e:"555 1 1210",slv:{weiss:"145681",schwarz:"145680",silber:"145684"}},
-    TinR:{name:"T-Verbinder, Schutzleiter innen, rechts",e:"555 1 1212",slv:{weiss:"145641",schwarz:"145640",silber:"145644"}},
-    TinL:{name:"T-Verbinder, Schutzleiter innen, links",e:"555 1 1213",slv:{weiss:"145631",schwarz:"145630",silber:"145634"}},
+    rail1:{name:"Aufbauschiene 1 m",e:"25-10",fmt:"rail",slv:{weiss:"1001510",schwarz:"145100",silber:"145102"}},
+    rail2:{name:"Aufbauschiene 2 m",e:"25-20",fmt:"rail",slv:{weiss:"1001511",schwarz:"145200",silber:"145202"}},
+    rail3:{name:"Aufbauschiene 3 m",e:"25-30",fmt:"rail",slv:{weiss:"1001512",schwarz:"145300",silber:"145302"}},
+    rail4:{name:"Aufbauschiene 4 m",e:"25-40",fmt:"rail",slv:{schwarz:"145400",silber:"145402"}},
+    feedR:{name:"Einspeiser, Schutzleiter rechts",e:"555 1 1201",slv:{weiss:"1001514",schwarz:"145520",silber:"145524"}},
+    feedL:{name:"Einspeiser, Schutzleiter links",e:"555 1 1202",slv:{weiss:"1001513",schwarz:"145510",silber:"145514"}},
+    feedMid:{name:"Mitteneinspeiser (an beliebiger Stelle, ohne Teilung der Schiene)",e:"555 1 5203",slv:{weiss:"1001515",schwarz:"145530",silber:"145534"}},
+    joint:{name:"Elektrischer Längsverbinder (innenliegend)",e:"555 1 1206",slv:{weiss:"1001516",schwarz:"145560"}},
+    jointFeed:{name:"I-Verbinder mit Einspeisemöglichkeit",e:"555 1 1208",slv:{weiss:"1001517",schwarz:"145660",silber:"145664"}},
+    endcap:{name:"Endkappe",e:"555 0 1217",slv:{weiss:"1001527",schwarz:"145590",silber:"145594"}},
+    Lout:{name:"L-Verbinder, Schutzleiter außen",e:"555 1 1209",slv:{weiss:"1001520",schwarz:"145670",silber:"145674"}},
+    Lin:{name:"L-Verbinder, Schutzleiter innen",e:"555 1 1210",slv:{weiss:"1001521",schwarz:"145680",silber:"145684"}},
+    TinR:{name:"T-Verbinder, Schutzleiter innen, rechts",e:"555 1 1212",slv:{weiss:"1001519",schwarz:"145640",silber:"145644"}},
+    TinL:{name:"T-Verbinder, Schutzleiter innen, links",e:"555 1 1213",slv:{weiss:"1001518",schwarz:"145630",silber:"145634"}},
     ToutR:{name:"T-Verbinder, Schutzleiter außen, rechts",e:"555 1 1214",slv:{}},
     ToutL:{name:"T-Verbinder, Schutzleiter außen, links",e:"555 1 1215",slv:{}},
-    X:{name:"X-Verbinder",e:"555 1 1216",slv:{weiss:"145691",schwarz:"145690",silber:"145694"}},
-    flex:{name:"Flex-Verbinder, 30° bis 330°",e:"555 1 1211",slv:{}},
-    stoss:{name:"Stoßstellenverbinder (für Abhängung an jedem Schienenstoß)",e:"99-123",fmt:"acc",slv:{weiss:"145601",schwarz:"145600",silber:"145604"}},
-    pendelclip:{name:"Pendelclip (für Seil oder Pendelrohr)",e:"99-075",fmt:"acc",slv:{weiss:"145731",schwarz:"145730",silber:"145734"}},
-    rod60:{name:"Pendelaufhängung starr, 60 cm (bauseits kürzbar)",e:"99-905",fmt:"acc",slv:{weiss:"145721",schwarz:"145720",silber:"145724"}},
-    rod120:{name:"Pendelaufhängung starr, 120 cm (bauseits kürzbar)",e:"99-906",fmt:"acc",slv:{weiss:"145711",schwarz:"145710",silber:"145714"}},
+    X:{name:"X-Verbinder",e:"555 1 1216",slv:{weiss:"1001522",schwarz:"145690",silber:"145694"}},
+    flex:{name:"Flex-Verbinder, 30° bis 330°",e:"555 1 1211",slv:{weiss:"1001524",schwarz:"145580"}},
+    stoss:{name:"Stoßstellenverbinder (für Abhängung an jedem Schienenstoß)",e:"99-123",fmt:"acc",slv:{weiss:"1001523",schwarz:"145600",silber:"145604"}},
+    pendelclip:{name:"Pendelclip (für Seil oder Pendelrohr)",e:"99-075",fmt:"acc",slv:{weiss:"1001530",schwarz:"145730",silber:"145734"}},
+    rod60:{name:"Pendelaufhängung starr, 60 cm (bauseits kürzbar)",e:"99-905",fmt:"acc",slv:{weiss:"1001529",schwarz:"145720",silber:"145724"}},
+    rod120:{name:"Pendelaufhängung starr, 120 cm (bauseits kürzbar)",e:"99-906",fmt:"acc",slv:{weiss:"1001528",schwarz:"145710",silber:"145714"}},
     rope150:{name:"Seilaufhängung 1,5 m, höhenverstellbar",e:"99-318-0",fmt:"fixed",slv:{all:"145800"}},
     rope300:{name:"Seilaufhängung 3 m, höhenverstellbar",e:"99-319-0",fmt:"fixed",slv:{all:"145810"}},
     rope620:{name:"Seilaufhängung 6,2 m, höhenverstellbar",e:"88-620-0",fmt:"fixed",slv:{all:"145820"}},
     deckenclip:{name:"Deckenclip (Ausgleich von Deckenunebenheiten)",e:"99-018",fmt:"acc",slv:{}}
   };
-  function partNo(key,color){
-    const p=PARTS[key],c=COLORS[color].e;
+  // Einbauschiene: Teile mit Deckenauflage. SLV-Nummern nur für Weiß (RAL 9016), Stand SLV-Zuordnungsliste.
+  const PARTS_E={
+    rail2:{name:"Einbauschiene 2 m",e:"26-20",fmt:"rail",slv:{weiss:"1001531"}},
+    rail3:{name:"Einbauschiene 3 m",e:"26-30",fmt:"rail",slv:{weiss:"1001532"}},
+    feedR:{name:"Einspeiser Einbau, Schutzleiter rechts",e:"555 1 3201",slv:{weiss:"1001534"}},
+    feedL:{name:"Einspeiser Einbau, Schutzleiter links",e:"555 1 3202",slv:{weiss:"1001533"}},
+    feedMid:{name:"Mitteneinspeiser (an beliebiger Stelle, ohne Teilung der Schiene)",e:"555 1 5203",slv:{weiss:"1001515",schwarz:"145530"}},
+    joint:{name:"Längsverbinder Einbau, elektrisch und mechanisch",e:"555 1 3206",slv:{weiss:"1001539"}},
+    jointFeed:{name:"Längsverbinder Einbau (Einspeisung, siehe Hinweis)",e:"555 1 3208",slv:{}},
+    endcap:{name:"Endwinkel (Endkappe Einbau)",e:"555 0 3217",slv:{weiss:"1001538"}},
+    Lout:{name:"L-Verbinder Einbau, Schutzleiter außen",e:"555 1 3209",slv:{weiss:"1001536"}},
+    Lin:{name:"L-Verbinder Einbau, Schutzleiter innen",e:"555 1 3210",slv:{weiss:"1001537"}},
+    TinR:{name:"T-Verbinder, Schutzleiter innen, rechts",e:"555 1 3212",slv:{}},
+    TinL:{name:"T-Verbinder, Schutzleiter innen, links",e:"555 1 3213",slv:{}},
+    ToutR:{name:"T-Verbinder, Schutzleiter außen, rechts",e:"555 1 3214",slv:{}},
+    ToutL:{name:"T-Verbinder, Schutzleiter außen, links",e:"555 1 3215",slv:{}},
+    X:{name:"X-Verbinder Einbau (mit Einspeisemöglichkeit)",e:"555 1 3216",slv:{}},
+    federclip:{name:"Federclip-Set für Schnellabhänger (6 Stück)",e:"457 0 5321-0",fmt:"fixed",slv:{all:"1001535"}}
+  };
+  const SYSTEMS={
+    a:{name:"Aufbauschiene",parts:PARTS,colors:["weiss","schwarz","silber"],sizes:[4,3,2,1]},
+    e:{name:"Einbauschiene",parts:PARTS_E,colors:["weiss","schwarz"],sizes:[3,2]}
+  };
+  const sysOf=s=>s==="e"?"e":"a";
+  const partsFor=sys=>SYSTEMS[sysOf(sys)].parts;
+  function partNo(key,color,sys){
+    const p=partsFor(sys)[key],c=COLORS[color].e;
     const eut=p.fmt==="rail"?p.e+c:p.fmt==="acc"?p.e+"-"+c:p.fmt==="fixed"?p.e:p.e+"-"+c;
     const slv=p.slv.all||p.slv[color]||null;
     return {eutrac:eut,slv};
@@ -75,7 +107,7 @@
   // Bit einer Kante: SL auf der Seite ihrer Bezugsnormalen (waagrecht: Nord, senkrecht: Ost, schräg: links von a→b).
   function solve(layout,prefs={}){
     const N=layout.nodes, E=layout.edges, byId=Object.fromEntries(N.map(n=>[n.id,n]));
-    const errors=[], warnings=[];
+    const errors=[], warnings=[], einbau=prefs.sys==="e";
     E.forEach((e,i)=>{const A=byId[e.a],B=byId[e.b];
       if(!A||!B){errors.push(`Schiene ${i+1}: Knoten fehlt.`);return}
       e.horiz=A.y===B.y; e.vert=A.x===B.x; e.diag=!e.horiz&&!e.vert; e.i=i;
@@ -108,6 +140,7 @@
       if(n.type==="I"&&!G.opp(d[0],d[1]))errors.push(`${label(n)}: Die beiden Schienen müssen eine gerade Linie bilden.`);
       if(n.type==="T"&&!G.tee())errors.push(`${label(n)}: Zwei Schienen müssen eine gerade Linie bilden und die dritte rechtwinklig dazu stehen (der Verbinder darf gedreht eingebaut werden).`);
       if(n.type==="X"&&!G.cross())errors.push(`${label(n)}: Die vier Schienen müssen paarweise im rechten Winkel stehen (der Verbinder darf gedreht eingebaut werden).`);
+      if(n.type==="flex"&&einbau){errors.push(`${label(n)}: Für die Einbauschiene gibt es keinen Flex-Verbinder. Schräge Schienen und Flex-Ecken gehen nur mit der Aufbauschiene; sonst einen L-Verbinder (rechter Winkel) nehmen.`);return}
       if(n.type==="flex"){const [a,b]=d.map(x=>vec[n.id][x]);const ang=Math.round(Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1])))*180/Math.PI);
         n.angle=ang; if(ang<30)errors.push(`${label(n)}: Winkel ${ang}° ist zu spitz. Der Flex-Verbinder reicht von 30° bis 330°.`);
         if(ang===180)warnings.push(`${label(n)} ist gestreckt (180°). Dort genügt ein elektrischer Längsverbinder.`)}});
@@ -134,7 +167,7 @@
       const cause=xs.length?xs:N.filter(n=>n.type!=="feed"&&n.type!=="end").filter(n=>!build(n.id).conflicts.length);
       const marked=cause.length?cause.map(n=>({node:n.id})):conflicts;
       const names=[...new Set(marked.map(c=>label(byId[c.node])))].join(", ");
-      const fix=xs.length?`Ein gerade durch ${xs.length>1?"ein X":"das X"} laufender Ring wechselt dort die Seite des Schutzleiters und kommt nicht passend zurück. Abhilfe: den X-Verbinder durch zwei T-Verbinder ersetzen, oder den Ring an einer Stelle auftrennen (zwei Endkappen) und getrennt einspeisen.`:`Abhilfe: die Form an dieser Stelle auftrennen (zwei Endkappen) und getrennt einspeisen, oder einen Verbinder durch einen Flex-Verbinder ersetzen.`;
+      const fix=xs.length?`Ein gerade durch ${xs.length>1?"ein X":"das X"} laufender Ring wechselt dort die Seite des Schutzleiters und kommt nicht passend zurück. Abhilfe: den X-Verbinder durch zwei T-Verbinder ersetzen, oder den Ring an einer Stelle auftrennen (zwei Endkappen) und getrennt einspeisen.`:`Abhilfe: die Form an dieser Stelle auftrennen (zwei Endkappen) und getrennt einspeisen${einbau?"":", oder einen Verbinder durch einen Flex-Verbinder ersetzen"}.`;
       return {ok:false,conflicts:marked,errors:[`Der Schutzleiter lässt sich in dieser Form nicht durchgängig führen. Ursache: ${names}. ${fix}`],warnings};
     }
     // Freie Wahl je zusammenhängendem Bauteil: Varianten bevorzugen, die es auch bei SLV gibt (T „innen“),
@@ -167,15 +200,15 @@
       if(n.type==="flex"){part="flex";variant=n.angle+"°"}
       if(n.type==="I"){part="jointFeed"}
       return {...n,part,variant,arms:a,...extra};});
-    if(nodes.some(n=>n.part&&(n.part==="ToutR"||n.part==="ToutL")))warnings.push("T-Verbinder „Schutzleiter außen“ gibt es nicht unter SLV-Nummer, nur direkt als EUTRAC-Artikel.");
+    if(!einbau&&nodes.some(n=>n.part&&(n.part==="ToutR"||n.part==="ToutL")))warnings.push("T-Verbinder „Schutzleiter außen“ gibt es nicht unter SLV-Nummer, nur direkt als EUTRAC-Artikel.");
     return {ok:true,edges,nodes,warnings,errors:[]};
   }
   function label(n){const t={feed:"Einspeiser",end:"Endkappe",L:"L-Verbinder",T:"T-Verbinder",X:"X-Verbinder",flex:"Flex-Verbinder",I:"I-Verbinder"}[n.type]||n.type;return `${t} ${n.id}`}
 
   // ---------- Schienen zuschneiden ----------
   // Weniger Stücke zuerst, dann weniger Verschnitt; das letzte Stück wird bei Bedarf gekürzt.
-  function cut(lenMM,maxM){
-    const sizes=[4,3,2,1].filter(s=>s<=maxM).map(s=>s*1000);
+  function cut(lenMM,maxM,avail=[4,3,2,1]){
+    let sizes=avail.filter(s=>s<=maxM);if(!sizes.length)sizes=[Math.min(...avail)];sizes=sizes.map(s=>s*1000);
     let best=null;
     const rec=(rest,pieces,start)=>{
       if(rest<=0){const waste=-rest;const c={pieces:[...pieces],waste};if(!best||c.pieces.length<best.pieces.length||(c.pieces.length===best.pieces.length&&c.waste<best.waste))best=c;return}
@@ -190,12 +223,13 @@
   }
 
   // ---------- Stückliste ----------
-  // opts: {color, maxM, mount:'direct'|'clip'|'rod60'|'rod120'|'rope150'|'rope300'|'rope620', spacing (mm)}
+  // opts: {sys:'a'|'e', color, maxM, mount:'direct'|'clip'|'rod60'|'rod120'|'rope150'|'rope300'|'rope620', spacing (mm)}
+  // Einbauschiene (sys 'e'): mount wird ignoriert, Abhängung immer mit Federclips an Schnellabhängern im Abstand spacing.
   function bill(layout,solved,opts){
-    const items={}, notes=[], checks=[];
+    const items={}, notes=[], checks=[], sys=sysOf(opts.sys), SY=SYSTEMS[sys], P=SY.parts, einbau=sys==="e";
     const add=(k,q,why)=>{if(!q)return;(items[k]=items[k]||{key:k,qty:0,why:[]}).qty+=q;if(why)items[k].why.push(why)};
     let joints=0, totalLen=0, cuts=[];
-    solved.edges.forEach((e,i)=>{const c=cut(e.len,opts.maxM);totalLen+=e.len;
+    solved.edges.forEach((e,i)=>{const c=cut(e.len,opts.maxM,SY.sizes);totalLen+=e.len;
       c.pieces.forEach(p=>add("rail"+(p/1000),1));
       if(c.cutTo)cuts.push({edge:i,piece:c.pieces[c.pieces.length-1],to:c.cutTo});
       joints+=c.pieces.length-1;
@@ -206,7 +240,12 @@
     // Befestigung
     const nNodes=solved.nodes.length;
     const pointsFor=sp=>solved.edges.reduce((s,e)=>s+Math.max(1,Math.ceil(e.len/sp))-1,0)+nNodes;
-    if(opts.mount==="direct"||opts.mount==="clip"){
+    if(einbau){
+      const sp=opts.spacing||1000, pts=pointsFor(sp);
+      add("federclip",Math.ceil(pts/6),`${pts} Abhängepunkte, 6 Clips je Set`);
+      notes.push(`Abhängung: Die Einbauschiene hängt mit Federclips an Schnellabhängern bzw. Gewindestangen (bauseits, nicht im EUTRAC-Lieferumfang). Gerechnet sind ${pts} Punkte: an jedem Verbinder, jedem Ende und auf der Strecke höchstens alle ${(sp/1000).toLocaleString("de-DE")} m. Abstand und Traglast laut EUTRAC-Montageanleitung prüfen.`);
+      notes.push("Einbau: Die Schiene sitzt mit ihrer Deckenauflage (Profil 59 mm breit, 41 mm hoch) bündig in der abgehängten Decke; Einspeiser, Verbinder und Endwinkel haben ebenfalls eine Deckenauflage. Deckenausschnitt und Einbautiefe laut Montageanleitung vor dem Beplanken festlegen.");
+    }else if(opts.mount==="direct"||opts.mount==="clip"){
       const pts=pointsFor(333);
       if(opts.mount==="clip")add("deckenclip",pts,"je Befestigungspunkt");
       notes.push(`Befestigung: ca. ${pts} Schrauben mit Dübeln (nicht im EUTRAC-Lieferumfang), in die vorgestanzten Langlöcher, etwa alle 33 cm. So trägt die Schiene bis 10 kg je Last im Abstand von 33 cm.`);
@@ -228,9 +267,14 @@
     checks.push({ok:true,text:`Jedes freie Schienenende ist abgeschlossen: ${ends}× Endkappe, ${solved.nodes.filter(n=>n.type==="feed").length}× Einspeiser am Ende`});
     checks.push({ok:true,text:joints?`${joints} ${joints===1?"Schienenstoß":"Schienenstöße"} mit elektrischem Längsverbinder`:"Kein Schienenstoß – eine durchgehende Schiene"});
     checks.push({ok:true,text:"Schutzleiter durchgängig geführt; Einspeiser- und Verbindervarianten passend gewählt"});
+    if(!SY.colors.includes(opts.color))checks.push({ok:false,text:`Die ${SY.name} gibt es nicht in ${COLORS[opts.color].label}, nur in ${SY.colors.map(c=>COLORS[c].label).join(" und ")}.`});
+    if(einbau&&items.jointFeed)notes.push("Einspeisung mitten in einer geraden Linie: EUTRAC führt für die Einbauschiene den Längsverbinder 555 1 3208 (wie 555 1 1208 „mit Einspeisemöglichkeit“ bei der Aufbauschiene). Die Einspeisemöglichkeit vor dem Kauf beim Händler bestätigen lassen – sonst einen Mitteneinspeiser setzen.");
+    if(!einbau&&items.rail4&&opts.color==="weiss")notes.push("Die 4-m-Aufbauschiene in Weiß (RAL 9016, 25-406) führt SLV nicht. Wer bei SLV bestellt, wählt als längste Schiene 3 m.");
+    if(einbau&&opts.color!=="weiss")notes.push("SLV führt die Einbauschiene nur in Weiß. Schwarze Einbauteile gibt es direkt als EUTRAC-Artikel (Endziffer 2).");
+    else if(einbau&&solved.nodes.some(n=>n.type==="T"||n.type==="X"))notes.push("T- und X-Verbinder für die Einbauschiene führt SLV nicht; sie sind direkt als EUTRAC-Artikel erhältlich.");
     if(cuts.length)cuts.forEach(c=>notes.push(`Zuschnitt: eine ${c.piece/1000}-m-Schiene auf ${(c.to/1000).toLocaleString("de-DE",{minimumFractionDigits:2})} m kürzen (Absägen am Schienenende, Leiter müssen nicht nachbearbeitet werden).`));
-    const list=Object.values(items).map(it=>({...it,...PARTS[it.key],...partNo(it.key,opts.color)}));
-    const order=["rail4","rail3","rail2","rail1","feedR","feedL","feedMid","jointFeed","joint","Lin","Lout","TinR","TinL","ToutR","ToutL","X","flex","endcap","stoss","pendelclip","rod60","rod120","rope150","rope300","rope620","deckenclip"];
+    const list=Object.values(items).map(it=>({...it,...P[it.key],...partNo(it.key,opts.color,sys)}));
+    const order=["rail4","rail3","rail2","rail1","feedR","feedL","feedMid","jointFeed","joint","Lin","Lout","TinR","TinL","ToutR","ToutL","X","flex","endcap","stoss","pendelclip","rod60","rod120","rope150","rope300","rope620","deckenclip","federclip"];
     list.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
     return {items:list,notes,checks,totalLen};
   }
@@ -294,7 +338,7 @@
     return {nodes,edges,crossings};
   }
   // ---------- Gespeicherter Plan (kompakt, für Merkliste und Link) ----------
-  // {m:"s"|"d", len, feed, side, st:Raster mm, l:[[x0,y0,x1,y1]…], fx:[[x,y]], fd:[[x,y]], md:[["x,y,h"|"x0,y0,x1,y1"]], a:[w,h], o:{maxLen,color,mount,spacing}, hv:[teil…]}
+  // {m:"s"|"d", len, feed, side, st:Raster mm, l:[[x0,y0,x1,y1]…], fx:[[x,y]], fd:[[x,y]], md:[["x,y,h"|"x0,y0,x1,y1"]], a:[w,h], o:{sys:"a"|"e",maxLen,color,mount,spacing}, hv:[teil…]}
   function planSegs(plan){
     const segs=new Set(),diags=new Set();
     (plan.l||[]).forEach(([x0,y0,x1,y1])=>{
@@ -314,18 +358,19 @@
     for(const d of diags||[])out.push(d.split(",").map(Number));
     return out;
   }
-  function optsOf(plan){const o=plan.o||{};return {color:o.color||"weiss",maxM:+o.maxLen||3,mount:o.mount||"direct",spacing:+o.spacing||1000}}
+  function optsOf(plan){const o=plan.o||{},sys=sysOf(o.sys);let color=o.color||"weiss";if(!SYSTEMS[sys].colors.includes(color))color="weiss";
+    return {sys,color,maxM:+o.maxLen||3,mount:o.mount||"direct",spacing:+o.spacing||1000}}
   // Plan auswerten: Stückliste und Gesamtlänge, oder Fehler
   function evaluate(plan){
-    let layout,solved;
-    if(plan.m==="s"){if(!(plan.len>=300))return {ok:false,errors:["Keine gültige Länge."]};layout=straight(plan.len,plan.feed||"left");solved=solve(layout,{firstSide:plan.side})}
+    let layout,solved;const sys=sysOf((plan.o||{}).sys);
+    if(plan.m==="s"){if(!(plan.len>=300))return {ok:false,errors:["Keine gültige Länge."]};layout=straight(plan.len,plan.feed||"left");solved=solve(layout,{firstSide:plan.side,sys})}
     else{const g=planSegs(plan);if(!g.segs.size&&!g.diags.size)return {ok:false,errors:["Noch nichts gezeichnet."]};
       layout=fromSegments(g.segs,g.feeds,g.mids,plan.st||500,{diags:g.diags,flex:g.flex});
       if(layout.crossings.length)return {ok:false,errors:["Eine schräge Schiene kreuzt eine andere Schiene."]};
-      solved=solve(JSON.parse(JSON.stringify(layout)))}
+      solved=solve(JSON.parse(JSON.stringify(layout)),{sys})}
     if(!solved.ok)return {ok:false,errors:solved.errors};
     const b=bill(layout,solved,optsOf(plan));
-    return {ok:true,bill:b,totalLen:b.totalLen,feeds:solved.nodes.filter(n=>n.type==="feed").length+solved.edges.filter(e=>e.midFeed).length};
+    return {ok:true,sys,bill:b,totalLen:b.totalLen,feeds:solved.nodes.filter(n=>n.type==="feed").length+solved.edges.filter(e=>e.midFeed).length};
   }
-  window.SchienenEngine={COLORS,PARTS,partNo,solve,bill,cut,straight,sideOf,RIGHT,fromSegments,DEDUCT,planSegs,segsToLines,evaluate};
+  window.SchienenEngine={COLORS,PARTS,PARTS_E,SYSTEMS,partsFor,partNo,solve,bill,cut,straight,sideOf,RIGHT,fromSegments,DEDUCT,planSegs,segsToLines,evaluate};
 })();

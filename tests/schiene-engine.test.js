@@ -76,4 +76,27 @@ const parts=sol=>sol.nodes.map(n=>n.part).sort().join();
 ok(rhs.ok&&parts(rhs)===parts(E.solve(JSON.parse(JSON.stringify(hx)))),"H mit X um 45° gedreht: dieselben Verbinder wie ungedreht ("+(rhs.ok?parts(rhs):rhs.errors)+")");
 const di=E.fromSegments(new Set(),new Set(),new Set(["2,0,4,2"]),500,{diags:new Set(["2,0,4,2","2,4,4,2","0,2,2,4","0,2,2,0"])});
 ok(E.solve(JSON.parse(JSON.stringify(di))).nodes.every(n=>n.type==="L"),"Raute mit rechten Winkeln: vier L-Verbinder (gedreht)");
+// Einbauschiene: eigene Teile, nur 2- und 3-m-Schienen, kein Flex-Verbinder, Abhängung mit Federclips
+const eb=E.evaluate({m:"s",len:5200,feed:"left",side:"S",o:{sys:"e",color:"weiss",maxLen:"4"}});
+const ek=k=>eb.bill.items.find(i=>i.key===k);
+ok(eb.ok&&eb.sys==="e"&&ek("rail3").qty===2&&!ek("rail4")&&ek("rail3").eutrac==="26-306"&&ek("rail3").slv==="1001532","Einbau 5,20 m: 2 × Einbauschiene 3 m (26-306 / SLV 1001532), keine 4-m-Schiene");
+ok(ek("feedR").eutrac==="555 1 3201-6"&&ek("feedR").slv==="1001534"&&ek("endcap").eutrac==="555 0 3217-6"&&ek("joint").eutrac==="555 1 3206-6","Einbau: Einspeiser, Endwinkel und Längsverbinder der Einbau-Serie");
+ok(ek("federclip")&&!eb.bill.items.some(i=>/^(stoss|pendelclip|rod|rope|deckenclip)/.test(i.key)),"Einbau: Federclips statt Aufbau-Befestigung");
+const ec=E.cut(1500,3,E.SYSTEMS.e.sizes);ok(ec.pieces.join()==="2000"&&ec.cutTo===1500,"Einbau 1,50 m: aus einer 2-m-Schiene gekürzt (keine 1-m-Schiene)");
+const eflex=E.evaluate({m:"d",st:500,l:[[0,0,4,0],[4,0,8,4]],fd:[[0,0]],o:{sys:"e"}});
+ok(!eflex.ok&&/Flex/.test(eflex.errors.join()),"Einbau: schräge Schiene (Flex-Verbinder) wird abgelehnt");
+const eT=E.evaluate({m:"d",st:500,l:[[0,0,8,0],[4,0,4,4]],fd:[[0,0]],o:{sys:"e",color:"schwarz"}});
+const tPart=eT.ok&&eT.bill.items.find(i=>/^T/.test(i.key));
+ok(tPart&&/^555 1 321[2-5]-2$/.test(tPart.eutrac)&&!tPart.slv&&eT.bill.items.filter(i=>/^rail/.test(i.key)).every(i=>/^26-[23]02$/.test(i.eutrac)&&!i.slv),"Einbau schwarz: T-Verbinder 555 1 321x-2, Schienen 26-x02, ohne SLV-Nummer");
+const eSil=E.bill(E.straight(2000,"left"),E.solve(E.straight(2000,"left"),{sys:"e"}),{sys:"e",color:"silber",maxM:3});
+ok(eSil.checks.some(c=>!c.ok&&/silbergrau/.test(c.text)),"Einbau silbergrau: Hinweis, dass es die Farbe nicht gibt");
+const aufbau=E.evaluate({m:"s",len:5200,feed:"left",side:"S",o:{maxLen:"4"}});
+ok(aufbau.sys==="a"&&aufbau.bill.items.some(i=>i.key==="rail4")&&aufbau.bill.items.find(i=>i.key==="feedR").eutrac==="555 1 1201-6","Alte Pläne ohne Schienenart bleiben Aufbauschiene");
+// SLV-Nummern Weiß = RAL 9016 (1001xxx), passend zur EUTRAC-Endziffer 6
+const aw=E.bill(E.straight(5200,"left"),E.solve(E.straight(5200,"left"),{firstSide:"S"}),{color:"weiss",maxM:3,mount:"rod60"});
+const aws=k=>(aw.items.find(i=>i.key===k)||{}).slv;
+ok(aws("rail3")==="1001512"&&aws("feedR")==="1001514"&&aws("joint")==="1001516"&&aws("endcap")==="1001527"&&aws("stoss")==="1001523"&&aws("rod60")==="1001529","Aufbau weiß: SLV-Nummern der RAL-9016-Reihe (1001xxx)");
+ok(E.partNo("flex","weiss").slv==="1001524"&&E.partNo("flex","schwarz").slv==="145580"&&!E.partNo("flex","silber").slv,"Flex-Verbinder: SLV weiß 1001524, schwarz 145580");
+const a4=E.bill(E.straight(4000,"left"),E.solve(E.straight(4000,"left")),{color:"weiss",maxM:4,mount:"direct"});
+ok(!a4.items.find(i=>i.key==="rail4").slv&&a4.notes.some(n=>/4-m-Aufbauschiene in Weiß/.test(n)),"4 m weiß: keine SLV-Nummer, Hinweis");
 process.exit(fail?1:0);
