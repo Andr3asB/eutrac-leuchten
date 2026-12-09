@@ -92,4 +92,11 @@ const eSil=E.bill(E.straight(2000,"left"),E.solve(E.straight(2000,"left"),{sys:"
 ok(eSil.checks.some(c=>!c.ok&&/silbergrau/.test(c.text)),"Einbau silbergrau: Hinweis, dass es die Farbe nicht gibt");
 const aufbau=E.evaluate({m:"s",len:5200,feed:"left",side:"S",o:{maxLen:"4"}});
 ok(aufbau.sys==="a"&&aufbau.bill.items.some(i=>i.key==="rail4")&&aufbau.bill.items.find(i=>i.key==="feedR").eutrac==="555 1 1201-6","Alte Pläne ohne Schienenart bleiben Aufbauschiene");
+// SLV-Nummern Weiß = RAL 9016 (1001xxx), passend zur EUTRAC-Endziffer 6
+const aw=E.bill(E.straight(5200,"left"),E.solve(E.straight(5200,"left"),{firstSide:"S"}),{color:"weiss",maxM:3,mount:"rod60"});
+const aws=k=>(aw.items.find(i=>i.key===k)||{}).slv;
+ok(aws("rail3")==="1001512"&&aws("feedR")==="1001514"&&aws("joint")==="1001516"&&aws("endcap")==="1001527"&&aws("stoss")==="1001523"&&aws("rod60")==="1001529","Aufbau weiß: SLV-Nummern der RAL-9016-Reihe (1001xxx)");
+ok(E.partNo("flex","weiss").slv==="1001524"&&E.partNo("flex","schwarz").slv==="145580"&&!E.partNo("flex","silber").slv,"Flex-Verbinder: SLV weiß 1001524, schwarz 145580");
+const a4=E.bill(E.straight(4000,"left"),E.solve(E.straight(4000,"left")),{color:"weiss",maxM:4,mount:"direct"});
+ok(!a4.items.find(i=>i.key==="rail4").slv&&a4.notes.some(n=>/4-m-Aufbauschiene in Weiß/.test(n)),"4 m weiß: keine SLV-Nummer, Hinweis");
 process.exit(fail?1:0);
