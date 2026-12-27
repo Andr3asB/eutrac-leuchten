@@ -30,7 +30,7 @@
 
   // ---------- Daten ----------
   async function loadLamps(){
-    try{const rows=await (await fetch("leuchten.json?v=20261208a",{cache:"no-cache"})).json();
+    try{const rows=await (await fetch("leuchten.json?v=20261227a",{cache:"no-cache"})).json();
       rows.forEach(r=>{r.key=r.key||(r.brand.replace(/\W/g,"")+"_"+r.art);byKey[r.key]=r})}catch(e){status("Leuchtendaten konnten nicht geladen werden.","bad")}
   }
   const status=(t,cls="")=>{const el=$("blStatus");el.textContent=t;el.className="fine"+(cls?" "+cls:"")};
@@ -143,7 +143,7 @@
       <div class="savebtns"><button type="button" class="ghost" id="blAllSame">Alle ${esc(L?L.model:"")} auf Kreis ${esc(p[3])}</button><button type="button" class="ghost" id="blDel">Entfernen</button></div>`;
   }
   // ---------- Stromkreise und Prüfung ----------
-  function dimClass(d){d=String(d||"");if(/^An-\/Abschnitt/.test(d))return "both";if(/^Abschnitt/.test(d))return "ab";if(/^Anschnitt/.test(d))return "an";return "unk"}
+  function dimClass(d){d=String(d||"");if(/^An-\/Abschnitt/.test(d))return "both";if(/^Abschnitt/.test(d))return "ab";if(/^Anschnitt/.test(d))return "an";if(/^nicht dimmbar/.test(d))return "no";return "unk"}
   function check(k,lamps,extraW=0){
     const out=[],n=lamps.length,W=lamps.reduce((s,L)=>s+(L&&L.w||0),0)+extraW,unkW=lamps.filter(L=>!L||L.w==null).length,a=AKT[k.a]||AKT["dim-custom"];
     if(!n)return {W,out:[{c:"info",t:"Noch keine Leuchte auf diesem Stromkreis."}]};
@@ -159,11 +159,12 @@
       if(k.v==="an"&&cls.includes("ab"))out.push({c:"bad",t:`${cls.filter(c=>c==="ab").length}× nur für Phasenabschnitt geeignet, Kanal steht auf Phasenanschnitt.`});
       if(k.v!=="an"&&cls.includes("an"))out.push({c:"bad",t:`${cls.filter(c=>c==="an").length}× nur für Phasenanschnitt geeignet, Kanal steht auf Phasenabschnitt.`});
       if(cls.includes("ab")&&cls.includes("an"))out.push({c:"bad",t:"Gemischte Dimmverfahren auf einem Kreis (Anschnitt- und Abschnitt-Leuchten) – auf getrennte Kreise legen."});
+      const no=cls.filter(c=>c==="no").length;if(no)out.push({c:"bad",t:`${no}× nicht dimmbar – auf einen geschalteten Kreis legen.`});
       const unk=cls.filter(c=>c==="unk").length;if(unk)out.push({c:"warn",t:`${unk}× Dimmart unbekannt (k. A. oder je Leuchtmittel) – vor dem Kauf am Dimmer testen.`});
     }else{
       const maxA=a.custom?(num(k.maxA)??16):a.maxA,A=W/230;
       out.push({c:A>maxA?"bad":"ok",t:`Schalten: ${fW(W)} ≈ ${A.toLocaleString("de-DE",{maximumFractionDigits:1})} A von ${maxA} A.`});
-      const dimOnly=lamps.filter(L=>L&&/dimm|schnitt/i.test(L.dim)).length;if(dimOnly)out.push({c:"info",t:"Geschaltet statt gedimmt: Die Leuchten laufen dann immer mit voller Helligkeit."});
+      const dimOnly=lamps.filter(L=>L&&dimClass(L.dim)!=="no"&&/dimm|schnitt/i.test(L.dim)).length;if(dimOnly)out.push({c:"info",t:"Geschaltet statt gedimmt: Die Leuchten laufen dann immer mit voller Helligkeit."});
     }
     if(!String(k.ch||"").trim()&&!/^wall/.test(k.a))out.push({c:"info",t:"Aktor-Kanal noch nicht eingetragen."});
     return {W,out};

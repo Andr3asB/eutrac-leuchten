@@ -1,6 +1,6 @@
 # Leuchten für EUTRAC
 
-Filterbare Übersicht über Leuchten für EUTRAC-3-Phasen-Stromschienen (SLV, Deko-Light, ISOLED) mit einer Merkliste nach Raum.
+Filterbare Übersicht über Leuchten für EUTRAC-3-Phasen-Stromschienen (SLV, Deko-Light, ERCO, ISOLED, Molto Luce, Occhio, Paulmann) mit einer Merkliste nach Raum.
 
 ## Dateien
 

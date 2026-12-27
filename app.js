@@ -3,7 +3,7 @@
 // Leuchtendaten kommen aus leuchten.json, die Merkliste aus einem Sitzungs-Cookie (merkliste-store.js).
 (async()=>{
 let rows;
-try{ rows=await (await fetch("leuchten.json?v=20261208a",{cache:"no-cache"})).json() }
+try{ rows=await (await fetch("leuchten.json?v=20261227a",{cache:"no-cache"})).json() }
 catch(e){ document.getElementById("count").textContent="Leuchtendaten (leuchten.json) konnten nicht geladen werden."; return }
 // Links aus den Daten nur mit https:// zulassen (Schutz vor javascript:-Links in Daten-Beiträgen)
 const safeUrl=u=>typeof u==="string"&&/^https:\/\/[^\s"'<>]+$/i.test(u)?u:null;
@@ -37,7 +37,7 @@ chipGroup("fAngle","angle",ANGLE_BUCKETS.map(b=>b[0]),v=>ANGLE_BUCKETS.find(b=>b
 chipGroup("fType","type",["Spot","Pendel","Linear/Fläche"]);
 chipGroup("fLamp","lamp",["LED integriert","wechselbar"],v=>v==="wechselbar"?"wechselbar (GU10/E27)":v);
 chipGroup("fColor","color",["schwarz","weiß","grau","andere"]);
-chipGroup("fDim","dim",["Abschnitt","An-/Abschnitt","Anschnitt","Abschnitt (Dim‑to‑Warm)","dimmbar, Art k. A.","je Leuchtmittel","k. A."],v=>v==="Abschnitt (Dim‑to‑Warm)"?"Dim‑to‑Warm":v==="dimmbar, Art k. A."?"dimmbar, Art unbekannt":v);
+chipGroup("fDim","dim",["Abschnitt","An-/Abschnitt","Abschnitt (Dim‑to‑Warm)","dimmbar, Art k. A.","je Leuchtmittel","nicht dimmbar","k. A."],v=>v==="Abschnitt (Dim‑to‑Warm)"?"Dim‑to‑Warm":v==="dimmbar, Art k. A."?"dimmbar, Art unbekannt":v);
 
 const head=document.getElementById("head");
 COLS.forEach(c=>{const th=document.createElement("th");if(c.n)th.className="n";
@@ -134,7 +134,7 @@ function filtered(){
   const usedBy={}; assigns.forEach(a=>{(usedBy[a.leuchte]=usedBy[a.leuchte]||[]).push(a)});
   const list=rows.filter(r=>(!state.brand.size||state.brand.has(r.brand))&&(!state.cct.size||r.ccts.some(c=>state.cct.has(c)))&&
     (!state.angle.size||ANGLE_BUCKETS.some(b=>state.angle.has(b[0])&&b[2](r)))&&(!state.color.size||state.color.has(colorKey(r.color)))&&(!state.type.size||state.type.has(r.type))&&(!state.lamp.size||state.lamp.has(lampKey(r.lamp)))&&
-    (!state.dim.size||state.dim.has(r.dim))&&(!minCri||(r.cri!=null&&r.cri>=minCri))&&(!lmR||(r.lm!=null&&r.lm>=lmR[0]&&r.lm<=lmR[1]))&&(!wR||(r.w!=null&&r.w>=wR[0]&&r.w<=wR[1]))&&(!only||usedBy[r.key])&&(!onlyRoom||(usedBy[r.key]||[]).some(a=>a.raum===onlyRoom))&&exPass(r));
+    (!state.dim.size||[...state.dim].some(d=>d===r.dim||(d.includes("Dim‑to‑Warm")&&r.cctLabel.includes("Dim‑to‑Warm"))))&&(!minCri||(r.cri!=null&&r.cri>=minCri))&&(!lmR||(r.lm!=null&&r.lm>=lmR[0]&&r.lm<=lmR[1]))&&(!wR||(r.w!=null&&r.w>=wR[0]&&r.w<=wR[1]))&&(!only||usedBy[r.key])&&(!onlyRoom||(usedBy[r.key]||[]).some(a=>a.raum===onlyRoom))&&exPass(r));
   const k=state.sort;
   list.sort((a,b)=>{const x=a[k],y=b[k];if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*state.dir});
   return {list,usedBy,only,onlyRoom};
